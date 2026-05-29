@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>今天的你是什麼版本？</title>
+
+<style>
+
+:root{
+  --bg1:#0f1020;
+  --bg2:#1b1d3a;
+  --card:#ffffff10;
+}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+color:#fff;
+background:radial-gradient(circle at top,var(--bg2),var(--bg1));
+overflow:hidden;
+}
+
+/* Genially-like floating background */
+.blob{
+position:absolute;
+width:320px;
+height:320px;
+filter:blur(90px);
+opacity:0.35;
+animation:float 8s ease-in-out infinite;
+}
+.blob.one{background:#7c5cff;top:-80px;left:-80px;}
+.blob.two{background:#38ef7d;bottom:-100px;right:-80px;}
+.blob.three{background:#ffb347;top:40%;left:60%;}
+
+@keyframes float{
+0%,100%{transform:translateY(0px);}
+50%{transform:translateY(25px);}
+}
+
+.container{
+position:relative;
+z-index:2;
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+padding:20px;
+}
+
+h1{font-size:28px;margin-bottom:10px;}
+.subtitle{opacity:0.8;margin-bottom:20px;}
+
+/* Card */
+.card-container{perspective:1200px;}
+
+.card{
+width:340px;
+height:220px;
+position:relative;
+transform-style:preserve-3d;
+transition:transform 1s;
+}
+
+.card.flipped{
+transform:rotateY(180deg) scale(1.05);
+}
+
+.card-face{
+position:absolute;
+width:100%;
+height:100%;
+border-radius:18px;
+backdrop-filter:blur(18px);
+background:var(--card);
+box-shadow:0 10px 40px rgba(0,0,0,0.4);
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+padding:25px;
+backface-visibility:hidden;
+}
+
+.card-back{transform:rotateY(180deg);}
+
+.title{font-size:22px;font-weight:bold;margin-bottom:10px;}
+.desc{font-size:14px;opacity:0.9;margin-bottom:8px;}
+.tip{font-size:13px;opacity:0.7;}
+
+button{
+margin-top:18px;
+padding:12px 18px;
+border:none;
+border-radius:12px;
+cursor:pointer;
+background:linear-gradient(135deg,#7c5cff,#9b7bff);
+color:white;
+font-weight:bold;
+box-shadow:0 6px 20px rgba(124,92,255,0.35);
+}
+
+button:hover{transform:translateY(-2px);}
+
+.tag{
+position:absolute;
+top:18px;
+left:18px;
+background:#ffffff15;
+padding:8px 12px;
+border-radius:10px;
+font-size:12px;
+backdrop-filter:blur(10px);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="blob one"></div>
+<div class="blob two"></div>
+<div class="blob three"></div>
+
+<div class="tag">✨ Interactive Identity Game</div>
+
+<div class="container">
+
+<h1>今天的你是什麼版本？</h1>
+<div class="subtitle">按下按鈕，生成你的今日狀態</div>
+
+<div class="card-container">
+<div class="card" id="card">
+
+<div class="card-face">🎴 READY</div>
+<div class="card-face card-back" id="result">還沒有生成結果</div>
+
+</div>
+</div>
+
+<button onclick="generate()">生成今天的我</button>
+<button onclick="reroll()">再抽一次 🔁</button>
+
+</div>
+
+<script>
+
+const cards=[
+{name:"低電量社交版",desc:"今天不想消耗太多社交能量",tip:"慢慢來沒關係",type:"low"},
+{name:"靜音模式開啟版",desc:"想安靜，不想說太多話",tip:"安靜也是一種狀態",type:"low"},
+{name:"思緒放空版",desc:"腦袋有點飄走",tip:"可以讓自己休息一下",type:"low"},
+{name:"主角光環開啟版",desc:"今天莫名有自信",tip:"適合做重要決定",type:"high"},
+{name:"行動爆發版",desc:"想一次完成很多事",tip:"趁現在行動",type:"high"},
+{name:"靈感湧現版",desc:"想法很多停不下來",tip:"記下來很重要",type:"high"},
+{name:"微emo觀察版",desc:"情緒比較敏感",tip:"聽音樂會舒服",type:"emo"},
+{name:"內心小劇場版",desc:"容易腦補很多情境",tip:"不要太認真",type:"emo"},
+{name:"情緒流動版",desc:"心情起伏不定",tip:"順著感覺走",type:"emo"},
+{name:"社交勇者版",desc:"今天比較敢說話",tip:"可以主動一點",type:"social"},
+{name:"低存在感模式",desc:"想消失在人群中",tip:"當背景也很好",type:"social"},
+{name:"人際觀察版",desc:"想安靜看別人互動",tip:"不用參與全部",type:"social"},
+{name:"平行人生想像版",desc:"容易幻想不同人生",tip:"可以做夢",type:"special"},
+{name:"今日自由版本",desc:"沒有固定狀態",tip:"隨便活就好",type:"special"},
+{name:"重新生成版",desc:"今天像重新開始",tip:"可以做一個新決定",type:"special"}
+];
+
+let current;
+
+function setBg(type){
+const root=document.documentElement;
+switch(type){
+case "low":root.style.setProperty('--bg1','#0f1020');root.style.setProperty('--bg2','#1b1d3a');break;
+case "high":root.style.setProperty('--bg1','#2a1a00');root.style.setProperty('--bg2','#ffb34733');break;
+case "emo":root.style.setProperty('--bg1','#1a0f2e');root.style.setProperty('--bg2','#5f4b8b');break;
+case "social":root.style.setProperty('--bg1','#0d2b22');root.style.setProperty('--bg2','#38ef7d33');break;
+case "special":root.style.setProperty('--bg1','#0b1b2b');root.style.setProperty('--bg2','#5b86e5');break;
+}
+}
+
+function generate(){
+const r=Math.floor(Math.random()*cards.length);
+current=cards[r];
+setBg(current.type);
+const result=document.getElementById("result");
+result.innerHTML=`<div class='title'>${current.name}</div><div class='desc'>${current.desc}</div><div class='tip'>💡 ${current.tip}</div>`;
+const card=document.getElementById("card");
+card.classList.remove("flipped");
+void card.offsetWidth;
+card.classList.add("flipped");
+}
+
+function reroll(){generate();}
+
+</script>
+
+</body>
+</html>
